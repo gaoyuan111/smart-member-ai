@@ -1,0 +1,51 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: smart-member-gateway
+  redis:
+    host: localhost
+    port: 6379
+    password: gy11290029
+    database: 2
+  cloud:
+    nacos:
+      discovery:
+        server-addr: ${NACOS_SERVER_ADDR:localhost:8848}
+    gateway:
+      discovery:
+        locator:
+          enabled: false
+      routes:
+        # 会员服务
+        - id: member-service
+          uri: lb://smart-member-member
+          predicates:
+            - Path=/api/member/**,/api/admin/auth/**,/api/admin/member/**
+
+        # 权益服务
+        - id: rights-service
+          uri: lb://smart-member-rights
+          predicates:
+            - Path=/api/member/points/**,/api/member/coupon/**,/api/member/balance/**,/api/admin/points/**,/api/admin/coupon/**,/api/admin/balance/**
+
+        # 订单服务
+        - id: order-service
+          uri: lb://smart-member-order
+          predicates:
+            - Path=/api/member/order/**,/api/admin/order/**
+
+        # AI服务
+        - id: ai-service
+          uri: lb://smart-member-ai
+          predicates:
+            - Path=/api/ai/**,/api/admin/ai/**
+
+# 限流配置（临时禁用）
+spring.cloud.gateway.default-filters:
+  - name: RequestRateLimiter
+    args:
+      redis-rate-limiter.replenishRate: 100
+      redis-rate-limiter.burstCapacity: 200
+      key-resolver: "#{@ipKeyResolver}"

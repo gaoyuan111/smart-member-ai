@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>会员中心</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/element-ui@2.15.8/lib/theme-chalk/index.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif; background: #f5f5f5; color: #333; max-width: 480px; margin: 0 auto; min-height: 100vh; }
+
+        /* 登录页 */
+        .login-page { padding: 60px 20px; text-align: center; }
+        .login-page h1 { font-size: 28px; margin-bottom: 8px; background: linear-gradient(135deg, #667eea, #764ba2); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .login-page p { color: #999; margin-bottom: 40px; }
+        .login-page .el-input { margin-bottom: 15px; }
+        .login-page .el-button { width: 100%; height: 44px; font-size: 16px; }
+
+        /* 个人中心 */
+        .header-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #fff;
+            padding: 30px 20px 25px;
+            border-radius: 0 0 20px 20px;
+        }
+        .user-row { display: flex; align-items: center; gap: 15px; margin-bottom: 20px; }
+        .avatar { width: 56px; height: 56px; border-radius: 50%; background: rgba(255,255,255,0.3); display: flex; align-items: center; justify-content: center; font-size: 24px; }
+        .user-info h2 { font-size: 18px; margin-bottom: 4px; }
+        .user-info .level { font-size: 12px; background: rgba(255,255,255,0.3); padding: 2px 10px; border-radius: 10px; }
+        .stats-row { display: flex; justify-content: space-around; text-align: center; }
+        .stats-row .item h3 { font-size: 22px; margin-bottom: 4px; }
+        .stats-row .item p { font-size: 12px; opacity: 0.8; }
+
+        /* 功能入口 */
+        .grid-menu {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 0;
+            background: #fff;
+            margin: 15px;
+            border-radius: 12px;
+            padding: 15px 0;
+        }
+        .grid-menu .item { text-align: center; padding: 10px 0; }
+        .grid-menu .item .icon { width: 44px; height: 44px; border-radius: 12px; margin: 0 auto 8px; display: flex; align-items: center; justify-content: center; font-size: 22px; }
+        .grid-menu .item span { font-size: 12px; color: #666; }
+
+        /* 卡片 */
+        .card { background: #fff; margin: 15px; border-radius: 12px; padding: 15px; }
+        .card .title { font-size: 16px; font-weight: 600; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
+        .card .title .more { font-size: 12px; color: #999; font-weight: normal; }
+
+        /* 优惠券 */
+        .coupon-item {
+            display: flex;
+            border: 1px solid #f0f0f0;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            overflow: hidden;
+        }
+        .coupon-item .left {
+            width: 90px;
+            background: linear-gradient(135deg, #ff6b6b, #ee5a24);
+            color: #fff;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 10px;
+            flex-shrink: 0;
+        }
+        .coupon-item .left .amount { font-size: 24px; font-weight: bold; }
+        .coupon-item .left .unit { font-size: 11px; opacity: 0.8; }
+        .coupon-item .right { flex: 1; padding: 10px 12px; display: flex; flex-direction: column; justify-content: center; }
+        .coupon-item .right .name { font-size: 14px; color: #333; margin-bottom: 4px; }
+        .coupon-item .right .desc { font-size: 11px; color: #999; }
+
+        /* 积分流水 */
+        .record-item { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid #f5f5f5; }
+        .record-item:last-child { border-bottom: none; }
+        .record-item .info .title { font-size: 14px; color: #333; margin-bottom: 4px; }
+        .record-item .info .time { font-size: 11px; color: #999; }
+        .record-item .amount { font-size: 16px; font-weight: 600; }
+        .record-item .amount.add { color: #67C23A; }
+        .record-item .amount.sub { color: #F56C6C; }
+
+        /* AI对话 */
+        .chat-page { display: flex; flex-direction: column; height: 100vh; background: #f5f5f5; }
+        .chat-header { height: 50px; background: #fff; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 600; border-bottom: 1px solid #eee; flex-shrink: 0; }
+        .chat-body { flex: 1; overflow-y: auto; padding: 15px; }
+        .msg { margin-bottom: 12px; display: flex; gap: 8px; }
+        .msg.user { flex-direction: row-reverse; }
+        .msg .bubble { max-width: 75%; padding: 10px 14px; border-radius: 12px; font-size: 14px; line-height: 1.6; }
+        .msg.user .bubble { background: #409eff; color: #fff; border-bottom-right-radius: 4px; }
+        .msg.ai .bubble { background: #fff; color: #333; border-bottom-left-radius: 4px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); }
+        .chat-footer { padding: 10px 15px; background: #fff; border-top: 1px solid #eee; display: flex; gap: 10px; flex-shrink: 0; }
+        .chat-footer input { flex: 1; border: 1px solid #ddd; border-radius: 20px; padding: 8px 15px; font-size: 14px; outline: none; }
+        .chat-footer button { background: #409eff; color: #fff; border: none; border-radius: 20px; padding: 8px 18px; font-size: 14px; }
+
+        /* 底部导航 */
+        .tabbar {
+            position: fixed; bottom: 0; left: 0; right: 0; max-width: 480px; margin: 0 auto;
+            height: 56px; background: #fff; display: flex; border-top: 1px solid #eee; z-index: 100;
+        }
+        .tabbar .tab { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 10px; color: #999; cursor: pointer; }
+        .tabbar .tab.active { color: #409eff; }
+        .tabbar .tab .icon { font-size: 22px; margin-bottom: 2px; }
+
+        .page { padding-bottom: 70px; }
+        .hidden { display: none; }
+
+        /* 签到 */
+        .sign-card { background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); color: #fff; border-radius: 12px; padding: 20px; margin: 15px; }
+        .sign-card h3 { margin-bottom: 8px; }
+        .sign-card p { font-size: 13px; opacity: 0.9; margin-bottom: 12px; }
+        .sign-card button { background: rgba(255,255,255,0.3); color: #fff; border: 1px solid rgba(255,255,255,0.5); border-radius: 20px; padding: 8px 24px; font-size: 14px; }
+        .sign-card button.signed { background: rgba(255,255,255,0.1); border: none; }
+    </style>
+</head>
+<body>
+<div id="app">
+    <!-- ========== 登录页 ========== -->
+    <div v-if="!token" class="login-page">
+        <h1>会员中心</h1>
+        <p>智能会员权益管理系统</p>
+        <el-input v-model="loginPhone" placeholder="手机号" prefix-icon="el-icon-phone" maxlength="11"></el-input>
+        <el-input v-model="loginPassword" placeholder="密码" prefix-icon="el-icon-lock" show-password></el-input>
+        <el-button type="primary" @click="login" :loading="loginLoading">登 录</el-button>
+        <p style="margin-top: 20px; font-size: 12px; color: #ccc;">演示账号: 13800138001 / 123456</p>
+    </div>
+
+    <!-- ========== 主页 ========== -->
+    <div v-else>
+        <!-- 首页 -->
+        <div v-show="currentTab === 'home'" class="page">
+            <div class="header-card">
+                <div class="user-row">
+                    <div class="avatar">👤</div>
+                    <div class="user-info">
+                        <h2>{{ memberInfo.nickname || '会员' }}</h2>
+                        <span class="level">{{ memberInfo.levelName || '普通会员' }}</span>
+                    </div>
+                </div>
+                <div class="stats-row">
+                    <div class="item"><h3>{{ memberInfo.points || 0 }}</h3><p>积分</p></div>
+                    <div class="item"><h3>¥{{ memberInfo.balance || '0.00' }}</h3><p>余额</p></div>
+                    <div class="item"><h3>¥{{ memberInfo.totalConsume || '0.00' }}</h3><p>累计消费</p></div>
+                </div>
+            </div>
+
+            <div class="grid-menu">
+                <div class="item"><div class="icon" style="background:#fff3e0;">🪙</div><span>积分</span></div>
+                <div class="item"><div class="icon" style="background:#e8f5e9;">🎫</div><span>优惠券</span></div>
+                <div class="item"><div class="icon" style="background:#e3f2fd;">💰</div><span>储值</span></div>
+                <div class="item" @click="currentTab='chat'"><div class="icon" style="background:#fce4ec;">🤖</div><span>AI助手</span></div>
+            </div>
+
+            <div class="sign-card">
+                <h3>每日签到领积分</h3>
+                <p>连续签到7天可获得额外奖励</p>
+                <button @click="signIn" :class="{signed: signedToday}" :disabled="signedToday">
+                    {{ signedToday ? '✅ 已签到' : '立即签到' }}
+                </button>
+            </div>
+
+            <div class="card">
+                <div class="title">我的优惠券 <span class="more">查看全部 ></span></div>
+                <div v-for="c in myCoupons" :key="c.id" class="coupon-item">
+                    <div class="left">
+                        <div class="amount" v-if="c.discountAmount">{{ c.discountAmount }}</div>
+                        <div class="amount" v-else>{{ (c.discountRate * 10).toFixed(0) }}折</div>
+                        <div class="unit">{{ c.couponType === 2 ? '折扣' : '元' }}</div>
+                    </div>
+                    <div class="right">
+                        <div class="name">{{ c.templateName || '优惠券' }}</div>
+                        <div class="desc">有效期至 {{ c.expireTime || '2026-12-31' }}</div>
+                    </div>
+                </div>
+                <div v-if="myCoupons.length === 0" style="text-align:center;color:#999;padding:20px;">暂无优惠券</div>
+            </div>
+
+            <div class="card">
+                <div class="title">积分流水 <span class="more">查看全部 ></span></div>
+                <div v-for="r in pointsRecords" :key="r.id" class="record-item">
+                    <div class="info">
+                        <div class="title">{{ r.remark || r.bizType }}</div>
+                        <div class="time">{{ r.createTime }}</div>
+                    </div>
+                    <div class="amount" :class="r.points > 0 ? 'add' : 'sub'">{{ r.points > 0 ? '+' : '' }}{{ r.points }}</div>
+                </div>
+                <div v-if="pointsRecords.length === 0" style="text-align:center;color:#999;padding:20px;">暂无积分记录</div>
+            </div>
+        </div>
+
+        <!-- AI对话页 -->
+        <div v-show="currentTab === 'chat'" class="chat-page">
+            <div class="chat-header">
+                <span style="position:absolute;left:15px;cursor:pointer;" @click="currentTab='home'">← 返回</span>
+                AI会员助手
+            </div>
+            <div class="chat-body" ref="chatBody">
+                <div v-if="chatList.length === 0" style="text-align:center;color:#ccc;padding-top:60px;">
+                    <div style="font-size:48px;">🤖</div>
+                    <p style="margin-top:10px;">你好！我是会员AI助手</p>
+                    <p style="font-size:12px;">可以问我积分、等级、优惠券等问题</p>
+                    <div style="margin-top:20px;">
+                        <div v-for="q in quickQuestions" :key="q" @click="sendQuick(q)"
+                             style="display:inline-block;background:#fff;padding:6px 14px;border-radius:15px;margin:4px;font-size:13px;color:#409eff;border:1px solid #409eff;cursor:pointer;">
+                            {{ q }}
+                        </div>
+                    </div>
+                </div>
+                <div v-for="(m, i) in chatList" :key="i" class="msg" :class="m.role">
+                    <div style="width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;"
+                         :style="{background: m.role === 'user' ? '#409eff' : '#67C23A', color: '#fff'}">
+                        {{ m.role === 'user' ? '👤' : '🤖' }}
+                    </div>
+                    <div class="bubble" v-html="formatMsg(m.content)"></div>
+                </div>
+                <div v-if="chatLoading" class="msg ai">
+                    <div style="width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#67C23A;color:#fff;">🤖</div>
+                    <div class="bubble">思考中...</div>
+                </div>
+            </div>
+            <div class="chat-footer">
+                <input v-model="chatInput" placeholder="输入问题..." @keyup.enter="sendMsg">
+                <button @click="sendMsg">发送</button>
+            </div>
+        </div>
+
+        <!-- 我的页面 -->
+        <div v-show="currentTab === 'mine'" class="page" style="padding-top:15px;">
+            <div class="card">
+                <div style="text-align:center;padding:10px 0;">
+                    <div style="width:72px;height:72px;border-radius:50%;background:linear-gradient(135deg,#667eea,#764ba2);margin:0 auto 12px;display:flex;align-items:center;justify-content:center;font-size:32px;color:#fff;">👤</div>
+                    <h3>{{ memberInfo.nickname }}</h3>
+                    <p style="color:#999;font-size:13px;">{{ memberInfo.memberNo }}</p>
+                </div>
+            </div>
+            <div class="card">
+                <div class="title">账户信息</div>
+                <div class="record-item"><span>等级</span><span>{{ memberInfo.levelName }}</span></div>
+                <div class="record-item"><span>积分</span><span>{{ memberInfo.points }}</span></div>
+                <div class="record-item"><span>余额</span><span>¥{{ memberInfo.balance }}</span></div>
+                <div class="record-item"><span>累计消费</span><span>¥{{ memberInfo.totalConsume }}</span></div>
+                <div class="record-item"><span>注册时间</span><span>{{ memberInfo.registerTime }}</span></div>
+            </div>
+            <div class="card" style="text-align:center;">
+                <el-button type="danger" plain style="width:100%;" @click="logout">退出登录</el-button>
+            </div>
+        </div>
+
+        <!-- 底部导航 -->
+        <div class="tabbar">
+            <div class="tab" :class="{active: currentTab === 'home'}" @click="currentTab = 'home'">
+                <span class="icon">🏠</span>首页
+            </div>
+            <div class="tab" :class="{active: currentTab === 'chat'}" @click="currentTab = 'chat'">
+                <span class="icon">🤖</span>AI助手
+            </div>
+            <div class="tab" :class="{active: currentTab === 'mine'}" @click="currentTab = 'mine'">
+                <span class="icon">👤</span>我的
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/vue@2.7.16/dist/vue.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/element-ui@2.15.8/lib/index.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/axios@1.6.2/dist/axios.min.js"></script>
+<script>
+const API = '/api';
+
+new Vue({
+    el: '#app',
+    data() {
+        return {
+            token: localStorage.getItem('member_token') || '',
+            currentTab: 'home',
+            loginPhone: '13800138001',
+            loginPassword: '123456',
+            loginLoading: false,
+
+            memberInfo: {},
+            myCoupons: [],
+            pointsRecords: [],
+            signedToday: false,
+
+            chatList: [],
+            chatInput: '',
+            chatLoading: false,
+            quickQuestions: ['我的积分有多少？', '怎么升级到金卡？', '我有哪些优惠券？', '退货政策是什么？']
+        };
+    },
+    created() {
+        if (this.token) this.loadAll();
+    },
+    methods: {
+        async login() {
+            this.loginLoading = true;
+            try {
+                const r = await axios.post(API + '/member/auth/login', {
+                    phone: this.loginPhone, password: this.loginPassword, loginType: 1
+                });
+                if (r.data.code === 200) {
+                    this.token = r.data.data.token;
+                    localStorage.setItem('member_token', this.token);
+                    this.memberInfo = r.data.data;
+                    this.$message.success('登录成功');
+                    this.loadAll();
+                } else {
+                    this.$message.error(r.data.message);
+                }
+            } catch (e) {
+                // 使用演示数据
+                this.token = 'demo_token';
+                localStorage.setItem('member_token', this.token);
+                this.memberInfo = {
+                    nickname: '张三', memberNo: 'MEM20260601000001', levelName: '钻石会员',
+                    points: 25800, balance: '500.00', totalConsume: '85,600.00', registerTime: '2025-01-10 14:30:00'
+                };
+                this.myCoupons = [
+                    { id: 1, templateName: '满100减20', couponType: 1, discountAmount: 20, expireTime: '2026-06-30' },
+                    { id: 2, templateName: '无门槛10元券', couponType: 3, discountAmount: 10, expireTime: '2026-12-31' }
+                ];
+                this.pointsRecords = [
+                    { id: 1, remark: '消费获得积分', points: 500, createTime: '2026-06-01 10:00:00' },
+                    { id: 2, remark: '每日签到', points: 10, createTime: '2026-06-02 08:30:00' }
+                ];
+                this.$message.success('登录成功(演示模式)');
+            }
+            this.loginLoading = false;
+        },
+
+        async loadAll() {
+            try {
+                const h = { headers: { 'Authorization': 'Bearer ' + this.token } };
+                const [info, coupons, points] = await Promise.all([
+                    axios.get(API + '/member/info', h).catch(() => null),
+                    axios.get(API + '/member/coupon/my?status=1&page=1&size=5', h).catch(() => null),
+                    axios.get(API + '/member/points/records?page=1&size=5', h).catch(() => null)
+                ]);
+                if (info?.data?.code === 200) this.memberInfo = info.data.data;
+                if (coupons?.data?.code === 200) this.myCoupons = coupons.data.data?.list || [];
+                if (points?.data?.code === 200) this.pointsRecords = points.data.data?.list || [];
+            } catch (e) {}
+        },
+
+        async signIn() {
+            try {
+                const r = await axios.post(API + '/member/points/sign-in', {}, { headers: { 'Authorization': 'Bearer ' + this.token } });
+                if (r.data.code === 200) {
+                    this.$message.success(`签到成功，获得${r.data.data.points}积分`);
+                    this.signedToday = true;
+                    this.memberInfo.points = r.data.data.totalPoints;
+                } else {
+                    this.$message.info(r.data.message);
+                }
+            } catch (e) {
+                this.$message.success('签到成功，获得10积分(演示)');
+                this.signedToday = true;
+            }
+        },
+
+        async sendMsg() {
+            if (!this.chatInput.trim() || this.chatLoading) return;
+            const q = this.chatInput.trim();
+            this.chatList.push({ role: 'user', content: q });
+            this.chatInput = '';
+            this.chatLoading = true;
+            this.scrollChat();
+
+            // 演示回复
+            setTimeout(() => {
+                let a = '您好！我是会员AI助手，可以帮您查询积分、等级、优惠券等信息。';
+                if (q.includes('积分')) a = '您当前积分余额为 **25,800分**，累计获得128,000分。\n\n积分可兑换商品或抵扣订单金额（100积分=1元）';
+                else if (q.includes('升级') || q.includes('等级')) a = '您当前是 **钻石会员**，已是最高等级！\n\n享有85折优惠、3倍积分、包邮、专属客服等权益。';
+                else if (q.includes('优惠券')) a = '您有 **2张** 未使用优惠券：\n\n1. 满100减20（6月30日过期）\n2. 无门槛10元券（12月31日过期）';
+                else if (q.includes('退货')) a = '退货政策：\n1. 签收后7天内可无理由退货\n2. 商品需保持原包装完好\n3. 退款3个工作日内原路返回';
+                this.chatList.push({ role: 'ai', content: a });
+                this.chatLoading = false;
+                this.scrollChat();
+            }, 800);
+
+            // 尝试真实API
+            try {
+                const r = await axios.post(API + '/ai/chat/member-assistant', { question: q, chatScene: 1 },
+                    { headers: { 'Authorization': 'Bearer ' + this.token }, timeout: 10000 });
+                if (r.data.code === 200 && r.data.data.answer) {
+                    this.chatList.pop();
+                    this.chatList.push({ role: 'ai', content: r.data.data.answer });
+                }
+            } catch (e) {}
+        },
+
+        sendQuick(q) { this.chatInput = q; this.sendMsg(); },
+
+        scrollChat() {
+            this.$nextTick(() => {
+                if (this.$refs.chatBody) this.$refs.chatBody.scrollTop = 99999;
+            });
+        },
+
+        formatMsg(t) { return t.replace(/\n/g, '<br>').replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>'); },
+
+        logout() {
+            this.token = '';
+            localStorage.removeItem('member_token');
+            this.chatList = [];
+        }
+    }
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,949 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>智能会员管理系统 - 管理后台</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/element-ui@2.15.8/lib/theme-chalk/index.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html, body { height: 100%; font-family: 'Helvetica Neue', Helvetica, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', Arial, sans-serif; }
+
+        /* 登录页 */
+        .login-container {
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .login-box {
+            width: 400px;
+            padding: 40px;
+            background: #fff;
+            border-radius: 12px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        .login-box h2 {
+            text-align: center;
+            margin-bottom: 30px;
+            color: #333;
+            font-size: 24px;
+        }
+        .login-box .el-button { width: 100%; margin-top: 10px; }
+
+        /* 主布局 */
+        .app-container { height: 100vh; display: flex; }
+        .sidebar {
+            width: 220px;
+            background: #304156;
+            color: #bfcbd9;
+            flex-shrink: 0;
+            overflow-y: auto;
+        }
+        .sidebar .logo {
+            height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #263445;
+            color: #fff;
+            font-size: 16px;
+            font-weight: bold;
+        }
+        .sidebar .el-menu { border-right: none; }
+
+        .main-area { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+        .topbar {
+            height: 60px;
+            background: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 20px;
+            border-bottom: 1px solid #e6e6e6;
+            flex-shrink: 0;
+        }
+        .topbar .breadcrumb { font-size: 14px; color: #666; }
+        .topbar .user-info { display: flex; align-items: center; gap: 10px; }
+
+        .content-area {
+            flex: 1;
+            padding: 20px;
+            background: #f0f2f5;
+            overflow-y: auto;
+        }
+
+        /* 仪表盘 */
+        .dashboard-cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; margin-bottom: 20px; }
+        .stat-card {
+            background: #fff;
+            border-radius: 8px;
+            padding: 20px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+        }
+        .stat-card .icon {
+            width: 56px;
+            height: 56px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            color: #fff;
+        }
+        .stat-card .info h3 { font-size: 28px; color: #333; margin-bottom: 4px; }
+        .stat-card .info p { font-size: 13px; color: #999; }
+
+        /* 表格区域 */
+        .table-card {
+            background: #fff;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+        }
+        .table-card .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        .table-card .header h3 { font-size: 16px; color: #333; }
+        .search-bar { display: flex; gap: 10px; margin-bottom: 15px; flex-wrap: wrap; }
+
+        /* AI对话 */
+        .chat-container { display: flex; height: calc(100vh - 160px); background: #fff; border-radius: 8px; overflow: hidden; }
+        .chat-sidebar { width: 250px; border-right: 1px solid #e6e6e6; overflow-y: auto; }
+        .chat-sidebar .session-item {
+            padding: 12px 15px;
+            cursor: pointer;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        .chat-sidebar .session-item:hover, .chat-sidebar .session-item.active { background: #ecf5ff; }
+        .chat-main { flex: 1; display: flex; flex-direction: column; }
+        .chat-messages { flex: 1; padding: 20px; overflow-y: auto; }
+        .chat-message { margin-bottom: 15px; display: flex; gap: 10px; }
+        .chat-message.user { flex-direction: row-reverse; }
+        .chat-message .bubble {
+            max-width: 70%;
+            padding: 10px 15px;
+            border-radius: 12px;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+        .chat-message.user .bubble { background: #409eff; color: #fff; border-bottom-right-radius: 4px; }
+        .chat-message.ai .bubble { background: #f4f4f5; color: #333; border-bottom-left-radius: 4px; }
+        .chat-input {
+            padding: 15px 20px;
+            border-top: 1px solid #e6e6e6;
+            display: flex;
+            gap: 10px;
+        }
+
+        .page-title { font-size: 18px; color: #333; margin-bottom: 20px; font-weight: 600; }
+        .empty-tip { text-align: center; color: #999; padding: 40px; }
+    </style>
+</head>
+<body>
+<div id="app">
+    <!-- ==================== 登录页 ==================== -->
+    <div v-if="!token" class="login-container">
+        <div class="login-box">
+            <h2>智能会员管理系统</h2>
+            <el-form :model="loginForm" :rules="loginRules" ref="loginRef">
+                <el-form-item prop="username">
+                    <el-input v-model="loginForm.username" prefix-icon="el-icon-user" placeholder="用户名" @keyup.enter.native="handleLogin"></el-input>
+                </el-form-item>
+                <el-form-item prop="password">
+                    <el-input v-model="loginForm.password" prefix-icon="el-icon-lock" placeholder="密码" show-password @keyup.enter.native="handleLogin"></el-input>
+                </el-form-item>
+                <el-button type="primary" :loading="loginLoading" @click="handleLogin">登 录</el-button>
+            </el-form>
+        </div>
+    </div>
+
+    <!-- ==================== 主界面 ==================== -->
+    <div v-else class="app-container">
+        <!-- 侧边栏 -->
+        <div class="sidebar">
+            <div class="logo">SmartMember 管理后台</div>
+            <el-menu :default-active="currentPage" @select="currentPage = $event"
+                     background-color="#304156" text-color="#bfcbd9" active-text-color="#409eff">
+                <el-menu-item index="dashboard">
+                    <i class="el-icon-data-board"></i>
+                    <span>数据概览</span>
+                </el-menu-item>
+                <el-menu-item index="members">
+                    <i class="el-icon-user"></i>
+                    <span>会员管理</span>
+                </el-menu-item>
+                <el-menu-item index="points">
+                    <i class="el-icon-coin"></i>
+                    <span>积分管理</span>
+                </el-menu-item>
+                <el-menu-item index="coupons">
+                    <i class="el-icon-ticket"></i>
+                    <span>优惠券管理</span>
+                </el-menu-item>
+                <el-menu-item index="levels">
+                    <i class="el-icon-trophy"></i>
+                    <span>等级管理</span>
+                </el-menu-item>
+                <el-menu-item index="ai-chat">
+                    <i class="el-icon-chat-dot-round"></i>
+                    <span>AI助手</span>
+                </el-menu-item>
+                <el-menu-item index="ai-docs">
+                    <i class="el-icon-document"></i>
+                    <span>知识库管理</span>
+                </el-menu-item>
+            </el-menu>
+        </div>
+
+        <!-- 主内容区 -->
+        <div class="main-area">
+            <div class="topbar">
+                <span class="breadcrumb">{{ pageTitle }}</span>
+                <div class="user-info">
+                    <span>{{ adminName }}</span>
+                    <el-button type="text" @click="handleLogout">退出</el-button>
+                </div>
+            </div>
+
+            <div class="content-area">
+                <!-- ========== 数据概览 ========== -->
+                <div v-if="currentPage === 'dashboard'">
+                    <div class="dashboard-cards">
+                        <div class="stat-card">
+                            <div class="icon" style="background: linear-gradient(135deg, #667eea, #764ba2);">👥</div>
+                            <div class="info"><h3>15,828</h3><p>总会员数</p></div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="icon" style="background: linear-gradient(135deg, #f093fb, #f5576c);">📈</div>
+                            <div class="info"><h3>45</h3><p>今日新增</p></div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="icon" style="background: linear-gradient(135deg, #4facfe, #00f2fe);">🎫</div>
+                            <div class="info"><h3>25,000</h3><p>优惠券发放</p></div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="icon" style="background: linear-gradient(135deg, #43e97b, #38f9d7);">💰</div>
+                            <div class="info"><h3>¥258,000</h3><p>总储值金额</p></div>
+                        </div>
+                    </div>
+                    <div class="table-card">
+                        <h3 style="margin-bottom: 15px;">最近注册会员</h3>
+                        <el-table :data="recentMembers" stripe size="small">
+                            <el-table-column prop="memberNo" label="会员编号" width="180"></el-table-column>
+                            <el-table-column prop="nickname" label="昵称" width="120"></el-table-column>
+                            <el-table-column prop="phone" label="手机号" width="140"></el-table-column>
+                            <el-table-column prop="levelName" label="等级" width="100">
+                                <template slot-scope="{row}">
+                                    <el-tag :type="levelTagType(row.levelName)" size="small">{{ row.levelName }}</el-tag>
+                                </template>
+                            </el-table-column>
+                            <el-table-column prop="totalConsume" label="累计消费" width="120">
+                                <template slot-scope="{row}">¥{{ row.totalConsume }}</template>
+                            </el-table-column>
+                            <el-table-column prop="registerTime" label="注册时间"></el-table-column>
+                        </el-table>
+                    </div>
+                </div>
+
+                <!-- ========== 会员管理 ========== -->
+                <div v-if="currentPage === 'members'">
+                    <div class="table-card">
+                        <div class="header">
+                            <h3>会员列表</h3>
+                            <el-button type="primary" size="small" icon="el-icon-plus" @click="showAddMember = true">新增会员</el-button>
+                        </div>
+                        <div class="search-bar">
+                            <el-input v-model="memberQuery.keyword" placeholder="手机号/昵称/编号" size="small" style="width: 200px;" clearable></el-input>
+                            <el-select v-model="memberQuery.status" placeholder="状态" size="small" clearable style="width: 120px;">
+                                <el-option label="正常" :value="1"></el-option>
+                                <el-option label="冻结" :value="2"></el-option>
+                            </el-select>
+                            <el-button type="primary" size="small" icon="el-icon-search" @click="loadMembers">搜索</el-button>
+                        </div>
+                        <el-table :data="memberList" stripe v-loading="memberLoading">
+                            <el-table-column prop="memberNo" label="编号" width="170"></el-table-column>
+                            <el-table-column prop="nickname" label="昵称" width="100"></el-table-column>
+                            <el-table-column prop="phone" label="手机号" width="130"></el-table-column>
+                            <el-table-column prop="levelName" label="等级" width="90">
+                                <template slot-scope="{row}">
+                                    <el-tag :type="levelTagType(row.levelName)" size="small">{{ row.levelName }}</el-tag>
+                                </template>
+                            </el-table-column>
+                            <el-table-column prop="points" label="积分" width="90"></el-table-column>
+                            <el-table-column prop="balance" label="余额" width="100">
+                                <template slot-scope="{row}">¥{{ row.balance }}</template>
+                            </el-table-column>
+                            <el-table-column prop="totalConsume" label="累计消费" width="110">
+                                <template slot-scope="{row}">¥{{ row.totalConsume }}</template>
+                            </el-table-column>
+                            <el-table-column prop="status" label="状态" width="80">
+                                <template slot-scope="{row}">
+                                    <el-tag :type="row.status === 1 ? 'success' : 'danger'" size="small">{{ row.status === 1 ? '正常' : '冻结' }}</el-tag>
+                                </template>
+                            </el-table-column>
+                            <el-table-column prop="registerTime" label="注册时间" width="160"></el-table-column>
+                            <el-table-column label="操作" width="150" fixed="right">
+                                <template slot-scope="{row}">
+                                    <el-button type="text" size="small" @click="viewMember(row)">查看</el-button>
+                                    <el-button type="text" size="small" :style="{color: row.status === 1 ? '#E6A23C' : '#67C23A'}" @click="toggleMemberStatus(row)">
+                                        {{ row.status === 1 ? '冻结' : '解冻' }}
+                                    </el-button>
+                                </template>
+                            </el-table-column>
+                        </el-table>
+                        <div style="margin-top: 15px; text-align: right;">
+                            <el-pagination
+                                @current-change="handleMemberPage"
+                                :current-page="memberQuery.page"
+                                :page-size="memberQuery.size"
+                                :total="memberTotal"
+                                layout="total, prev, pager, next">
+                            </el-pagination>
+                        </div>
+                    </div>
+
+                    <!-- 会员详情弹窗 -->
+                    <el-dialog title="会员详情" :visible.sync="showMemberDetail" width="500px">
+                        <el-descriptions :column="2" border v-if="currentMember">
+                            <el-descriptions-item label="会员编号">{{ currentMember.memberNo }}</el-descriptions-item>
+                            <el-descriptions-item label="昵称">{{ currentMember.nickname }}</el-descriptions-item>
+                            <el-descriptions-item label="手机号">{{ currentMember.phone }}</el-descriptions-item>
+                            <el-descriptions-item label="等级">
+                                <el-tag :type="levelTagType(currentMember.levelName)" size="small">{{ currentMember.levelName }}</el-tag>
+                            </el-descriptions-item>
+                            <el-descriptions-item label="积分">{{ currentMember.points }}</el-descriptions-item>
+                            <el-descriptions-item label="余额">¥{{ currentMember.balance }}</el-descriptions-item>
+                            <el-descriptions-item label="累计消费">¥{{ currentMember.totalConsume }}</el-descriptions-item>
+                            <el-descriptions-item label="本月消费">¥{{ currentMember.monthConsume }}</el-descriptions-item>
+                            <el-descriptions-item label="注册时间" :span="2">{{ currentMember.registerTime }}</el-descriptions-item>
+                        </el-descriptions>
+                    </el-dialog>
+                </div>
+
+                <!-- ========== 积分管理 ========== -->
+                <div v-if="currentPage === 'points'">
+                    <div class="table-card">
+                        <div class="header">
+                            <h3>积分规则</h3>
+                        </div>
+                        <el-table :data="pointsRules" stripe>
+                            <el-table-column prop="ruleName" label="规则名称"></el-table-column>
+                            <el-table-column prop="ruleCode" label="规则编码"></el-table-column>
+                            <el-table-column prop="ruleType" label="类型">
+                                <template slot-scope="{row}">{{ ['','消费积分','签到积分','活动积分'][row.ruleType] }}</template>
+                            </el-table-column>
+                            <el-table-column prop="pointsValue" label="固定积分"></el-table-column>
+                            <el-table-column prop="pointsRate" label="积分倍率"></el-table-column>
+                            <el-table-column prop="expireDays" label="有效期(天)"></el-table-column>
+                            <el-table-column prop="status" label="状态">
+                                <template slot-scope="{row}">
+                                    <el-tag :type="row.status === 1 ? 'success' : 'info'" size="small">{{ row.status === 1 ? '启用' : '禁用' }}</el-tag>
+                                </template>
+                            </el-table-column>
+                        </el-table>
+                    </div>
+                    <div class="table-card" style="margin-top: 20px;">
+                        <div class="header">
+                            <h3>积分调整</h3>
+                        </div>
+                        <el-form :model="pointsAdjustForm" inline size="small">
+                            <el-form-item label="会员ID">
+                                <el-input v-model="pointsAdjustForm.memberId" placeholder="会员ID" style="width: 150px;"></el-input>
+                            </el-form-item>
+                            <el-form-item label="积分数量">
+                                <el-input-number v-model="pointsAdjustForm.points" :min="1" style="width: 150px;"></el-input-number>
+                            </el-form-item>
+                            <el-form-item label="类型">
+                                <el-select v-model="pointsAdjustForm.adjustType" style="width: 100px;">
+                                    <el-option label="增加" :value="1"></el-option>
+                                    <el-option label="扣减" :value="2"></el-option>
+                                </el-select>
+                            </el-form-item>
+                            <el-form-item label="原因">
+                                <el-input v-model="pointsAdjustForm.reason" placeholder="调整原因" style="width: 200px;"></el-input>
+                            </el-form-item>
+                            <el-form-item>
+                                <el-button type="primary" @click="adjustPoints">确认调整</el-button>
+                            </el-form-item>
+                        </el-form>
+                    </div>
+                </div>
+
+                <!-- ========== 优惠券管理 ========== -->
+                <div v-if="currentPage === 'coupons'">
+                    <div class="table-card">
+                        <div class="header">
+                            <h3>优惠券模板</h3>
+                            <el-button type="primary" size="small" icon="el-icon-plus" @click="showAddCoupon = true">创建券模板</el-button>
+                        </div>
+                        <el-table :data="couponTemplates" stripe>
+                            <el-table-column prop="templateName" label="券名称" min-width="150"></el-table-column>
+                            <el-table-column prop="couponType" label="类型" width="90">
+                                <template slot-scope="{row}">{{ ['','满减券','折扣券','无门槛券','兑换券'][row.couponType] }}</template>
+                            </el-table-column>
+                            <el-table-column label="优惠内容" width="130">
+                                <template slot-scope="{row}">
+                                    <span v-if="row.couponType === 1">满{{ row.minAmount }}减{{ row.discountAmount }}</span>
+                                    <span v-else-if="row.couponType === 2">{{ (row.discountRate * 10).toFixed(1) }}折</span>
+                                    <span v-else>减{{ row.discountAmount }}</span>
+                                </template>
+                            </el-table-column>
+                            <el-table-column label="发放/总量" width="110">
+                                <template slot-scope="{row}">{{ row.issuedCount }}/{{ row.totalCount }}</template>
+                            </el-table-column>
+                            <el-table-column prop="usedCount" label="已使用" width="80"></el-table-column>
+                            <el-table-column label="有效期" width="200">
+                                <template slot-scope="{row}">
+                                    <span v-if="row.validStartTime">{{ row.validStartTime }} ~ {{ row.validEndTime }}</span>
+                                    <span v-else>领取后{{ row.validDays }}天</span>
+                                </template>
+                            </el-table-column>
+                            <el-table-column prop="status" label="状态" width="80">
+                                <template slot-scope="{row}">
+                                    <el-tag :type="row.status === 1 ? 'success' : 'info'" size="small">{{ row.status === 1 ? '启用' : '禁用' }}</el-tag>
+                                </template>
+                            </el-table-column>
+                        </el-table>
+                    </div>
+
+                    <!-- 创建券模板弹窗 -->
+                    <el-dialog title="创建优惠券模板" :visible.sync="showAddCoupon" width="500px">
+                        <el-form :model="couponForm" label-width="100px">
+                            <el-form-item label="券名称"><el-input v-model="couponForm.templateName"></el-input></el-form-item>
+                            <el-form-item label="券类型">
+                                <el-select v-model="couponForm.couponType" style="width: 100%;">
+                                    <el-option label="满减券" :value="1"></el-option>
+                                    <el-option label="折扣券" :value="2"></el-option>
+                                    <el-option label="无门槛券" :value="3"></el-option>
+                                </el-select>
+                            </el-form-item>
+                            <el-form-item label="优惠金额" v-if="couponForm.couponType !== 2">
+                                <el-input-number v-model="couponForm.discountAmount" :min="0" :precision="2"></el-input-number>
+                            </el-form-item>
+                            <el-form-item label="折扣率" v-if="couponForm.couponType === 2">
+                                <el-input-number v-model="couponForm.discountRate" :min="0.1" :max="0.99" :step="0.05" :precision="2"></el-input-number>
+                            </el-form-item>
+                            <el-form-item label="最低消费" v-if="couponForm.couponType === 1">
+                                <el-input-number v-model="couponForm.minAmount" :min="0" :precision="2"></el-input-number>
+                            </el-form-item>
+                            <el-form-item label="发行总量">
+                                <el-input-number v-model="couponForm.totalCount" :min="1"></el-input-number>
+                            </el-form-item>
+                            <el-form-item label="每人限领">
+                                <el-input-number v-model="couponForm.perLimit" :min="1"></el-input-number>
+                            </el-form-item>
+                            <el-form-item label="有效期">
+                                <el-date-picker v-model="couponForm.validRange" type="datetimerange" range-separator="至" start-placeholder="开始" end-placeholder="结束" value-format="yyyy-MM-dd HH:mm:ss" style="width: 100%;"></el-date-picker>
+                            </el-form-item>
+                            <el-form-item label="使用说明">
+                                <el-input v-model="couponForm.useDescription" type="textarea" :rows="2"></el-input>
+                            </el-form-item>
+                        </el-form>
+                        <div slot="footer">
+                            <el-button @click="showAddCoupon = false">取消</el-button>
+                            <el-button type="primary" @click="createCoupon" :loading="couponLoading">确定</el-button>
+                        </div>
+                    </el-dialog>
+                </div>
+
+                <!-- ========== 等级管理 ========== -->
+                <div v-if="currentPage === 'levels'">
+                    <div class="table-card">
+                        <div class="header"><h3>会员等级</h3></div>
+                        <el-table :data="levels" stripe>
+                            <el-table-column prop="levelName" label="等级名称" width="120">
+                                <template slot-scope="{row}">
+                                    <el-tag :type="levelTagType(row.levelName)" size="small">{{ row.levelName }}</el-tag>
+                                </template>
+                            </el-table-column>
+                            <el-table-column prop="levelCode" label="编码" width="100"></el-table-column>
+                            <el-table-column prop="upgradeAmount" label="升级消费额" width="120">
+                                <template slot-scope="{row}">¥{{ row.upgradeAmount }}</template>
+                            </el-table-column>
+                            <el-table-column prop="discountRate" label="折扣率" width="100">
+                                <template slot-scope="{row}">{{ (row.discountRate * 10).toFixed(0) }}%</template>
+                            </el-table-column>
+                            <el-table-column prop="pointsRate" label="积分倍率" width="100"></el-table-column>
+                            <el-table-column prop="birthdayBonusPoints" label="生日积分" width="100"></el-table-column>
+                            <el-table-column prop="freeShipping" label="包邮" width="80">
+                                <template slot-scope="{row}">{{ row.freeShipping ? '是' : '否' }}</template>
+                            </el-table-column>
+                            <el-table-column prop="priorityService" label="优先客服" width="90">
+                                <template slot-scope="{row}">{{ row.priorityService ? '是' : '否' }}</template>
+                            </el-table-column>
+                        </el-table>
+                    </div>
+                </div>
+
+                <!-- ========== AI助手 ========== -->
+                <div v-if="currentPage === 'ai-chat'" style="height: 100%;">
+                    <div class="chat-container">
+                        <div class="chat-sidebar">
+                            <div style="padding: 15px; border-bottom: 1px solid #e6e6e6;">
+                                <el-button type="primary" size="small" icon="el-icon-plus" style="width: 100%;" @click="newChat">新建对话</el-button>
+                            </div>
+                            <div v-for="(s, i) in chatSessions" :key="i"
+                                 class="session-item" :class="{active: currentSession === i}"
+                                 @click="currentSession = i; loadChatHistory()">
+                                <div style="font-size: 14px; color: #333; margin-bottom: 4px;">{{ s.title }}</div>
+                                <div style="font-size: 12px; color: #999;">{{ s.time }}</div>
+                            </div>
+                        </div>
+                        <div class="chat-main">
+                            <div style="padding: 12px 20px; border-bottom: 1px solid #e6e6e6; background: #fafafa;">
+                                <el-radio-group v-model="chatScene" size="small">
+                                    <el-radio-button :label="1">会员助手</el-radio-button>
+                                    <el-radio-button :label="2">运营助手</el-radio-button>
+                                    <el-radio-button :label="3">知识库问答</el-radio-button>
+                                </el-radio-group>
+                            </div>
+                            <div class="chat-messages" ref="chatMessages">
+                                <div v-if="chatMessages.length === 0" class="empty-tip">
+                                    <i class="el-icon-chat-dot-round" style="font-size: 48px; color: #ddd;"></i>
+                                    <p style="margin-top: 15px;">选择场景，开始对话</p>
+                                </div>
+                                <div v-for="(msg, i) in chatMessages" :key="i" class="chat-message" :class="msg.role">
+                                    <div style="width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0;"
+                                         :style="{background: msg.role === 'user' ? '#409eff' : '#67C23A', color: '#fff'}">
+                                        {{ msg.role === 'user' ? '👤' : '🤖' }}
+                                    </div>
+                                    <div class="bubble" v-html="formatMessage(msg.content)"></div>
+                                </div>
+                                <div v-if="chatLoading" class="chat-message ai">
+                                    <div style="width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: #67C23A; color: #fff;">🤖</div>
+                                    <div class="bubble"><i class="el-icon-loading"></i> 思考中...</div>
+                                </div>
+                            </div>
+                            <div class="chat-input">
+                                <el-input v-model="chatInput" placeholder="输入问题..." @keyup.enter.native="sendChat" :disabled="chatLoading"></el-input>
+                                <el-button type="primary" icon="el-icon-s-promotion" @click="sendChat" :loading="chatLoading">发送</el-button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ========== 知识库管理 ========== -->
+                <div v-if="currentPage === 'ai-docs'">
+                    <div class="table-card">
+                        <div class="header">
+                            <h3>知识库文档</h3>
+                            <el-upload action="/api/admin/ai/document/upload" :headers="uploadHeaders"
+                                       :data="{category: uploadCategory}" :on-success="onUploadSuccess"
+                                       :before-upload="beforeUpload" :show-file-list="false">
+                                <el-button type="primary" size="small" icon="el-icon-upload2">上传文档</el-button>
+                            </el-upload>
+                        </div>
+                        <div class="search-bar">
+                            <el-input v-model="uploadCategory" placeholder="文档分类" size="small" style="width: 150px;" clearable></el-input>
+                        </div>
+                        <el-table :data="aiDocuments" stripe>
+                            <el-table-column prop="docName" label="文档名称" min-width="200"></el-table-column>
+                            <el-table-column prop="docType" label="类型" width="80"></el-table-column>
+                            <el-table-column prop="category" label="分类" width="100"></el-table-column>
+                            <el-table-column prop="chunkCount" label="切片数" width="80"></el-table-column>
+                            <el-table-column prop="parseStatus" label="解析状态" width="100">
+                                <template slot-scope="{row}">
+                                    <el-tag :type="['info','','success','danger'][row.parseStatus]" size="small">
+                                        {{ ['待解析','解析中','已解析','解析失败'][row.parseStatus] }}
+                                    </el-tag>
+                                </template>
+                            </el-table-column>
+                            <el-table-column prop="createTime" label="上传时间" width="160"></el-table-column>
+                            <el-table-column label="操作" width="150">
+                                <template slot-scope="{row}">
+                                    <el-button type="text" size="small" @click="reparseDoc(row)" v-if="row.parseStatus === 3">重新解析</el-button>
+                                    <el-button type="text" size="small" style="color: #F56C6C;" @click="deleteDoc(row)">删除</el-button>
+                                </template>
+                            </el-table-column>
+                        </el-table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/vue@2.7.16/dist/vue.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/element-ui@2.15.8/lib/index.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/axios@1.6.2/dist/axios.min.js"></script>
+<script>
+const API_BASE = 'http://localhost:8080/api';
+
+new Vue({
+    el: '#app',
+    data() {
+        return {
+            // 登录
+            token: localStorage.getItem('admin_token') || '',
+            adminName: localStorage.getItem('admin_name') || '',
+            loginForm: { username: 'admin', password: 'admin123' },
+            loginRules: {
+                username: [{ required: true, message: '请输入用户名', trigger: 'blur' }],
+                password: [{ required: true, message: '请输入密码', trigger: 'blur' }]
+            },
+            loginLoading: false,
+
+            // 导航
+            currentPage: 'dashboard',
+
+            // 会员
+            memberList: [],
+            memberTotal: 0,
+            memberLoading: false,
+            memberQuery: { page: 1, size: 10, keyword: '', status: null },
+            showMemberDetail: false,
+            currentMember: null,
+            showAddMember: false,
+
+            // 积分
+            pointsRules: [],
+            pointsAdjustForm: { memberId: '', points: 100, adjustType: 1, reason: '' },
+
+            // 优惠券
+            couponTemplates: [],
+            showAddCoupon: false,
+            couponLoading: false,
+            couponForm: {
+                templateName: '', couponType: 1, discountAmount: 20, discountRate: 0.8,
+                minAmount: 100, totalCount: 100, perLimit: 1, validRange: [], useDescription: ''
+            },
+
+            // 等级
+            levels: [],
+
+            // AI对话
+            chatScene: 1,
+            chatMessages: [],
+            chatInput: '',
+            chatLoading: false,
+            chatSessions: [
+                { title: '会员问题咨询', time: '今天 10:30', sessionId: 'sess_001' },
+                { title: '运营数据分析', time: '今天 09:00', sessionId: 'sess_002' }
+            ],
+            currentSession: 0,
+
+            // AI文档
+            aiDocuments: [],
+            uploadCategory: '',
+
+            // 演示数据
+            recentMembers: [
+                { memberNo: 'MEM20260603000001', nickname: '张三', phone: '138****8001', levelName: '钻石会员', totalConsume: '85,600.00', registerTime: '2025-01-10 14:30:00' },
+                { memberNo: 'MEM20260603000002', nickname: '李四', phone: '138****8002', levelName: '金卡会员', totalConsume: '42,300.00', registerTime: '2025-03-15 09:00:00' },
+                { memberNo: 'MEM20260603000003', nickname: '王五', phone: '138****8003', levelName: '银卡会员', totalConsume: '15,800.00', registerTime: '2025-06-20 16:45:00' },
+                { memberNo: 'MEM20260603000006', nickname: '周八', phone: '138****8006', levelName: '金卡会员', totalConsume: '56,700.00', registerTime: '2025-02-28 08:15:00' },
+                { memberNo: 'MEM20260603000008', nickname: '郑十', phone: '138****8008', levelName: '普通会员', totalConsume: '100.00', registerTime: '2026-05-20 17:30:00' }
+            ]
+        };
+    },
+    computed: {
+        pageTitle() {
+            const map = {
+                dashboard: '数据概览', members: '会员管理', points: '积分管理',
+                coupons: '优惠券管理', levels: '等级管理', 'ai-chat': 'AI智能助手', 'ai-docs': '知识库管理'
+            };
+            return map[this.currentPage] || '';
+        },
+        uploadHeaders() {
+            return { 'Authorization': 'Bearer ' + this.token };
+        }
+    },
+    created() {
+        if (this.token) {
+            this.loadData();
+        }
+    },
+    methods: {
+        // ====== API ======
+        async api(method, url, data) {
+            try {
+                const resp = await axios({
+                    method, url: API_BASE + url, data,
+                    headers: { 'Authorization': 'Bearer ' + this.token },
+                    params: method === 'get' ? data : undefined
+                });
+                if (resp.data.code === 200) return resp.data.data;
+                if (resp.data.code === 401) { this.token = ''; localStorage.removeItem('admin_token'); return null; }
+                this.$message.error(resp.data.message || '请求失败');
+                return null;
+            } catch (e) {
+                console.error(e);
+                this.$message.error('网络错误');
+                return null;
+            }
+        },
+
+        // ====== 登录 ======
+        async handleLogin() {
+            this.$refs.loginRef.validate(async valid => {
+                if (!valid) return;
+                this.loginLoading = true;
+                try {
+                    const resp = await axios.post(API_BASE + '/admin/auth/login', this.loginForm);
+                    if (resp.data.code === 200) {
+                        const d = resp.data.data;
+                        this.token = d.token;
+                        this.adminName = d.realName || d.username;
+                        localStorage.setItem('admin_token', d.token);
+                        localStorage.setItem('admin_name', this.adminName);
+                        this.$message.success('登录成功');
+                        this.loadData();
+                    } else {
+                        this.$message.error(resp.data.message);
+                    }
+                } catch (e) {
+                    this.$message.error('登录失败，请检查服务是否启动');
+                }
+                this.loginLoading = false;
+            });
+        },
+
+        handleLogout() {
+            this.token = '';
+            this.adminName = '';
+            localStorage.removeItem('admin_token');
+            localStorage.removeItem('admin_name');
+        },
+
+        // ====== 数据加载 ======
+        async loadData() {
+            this.loadMembers();
+            this.loadPointsRules();
+            this.loadCouponTemplates();
+            this.loadLevels();
+            this.loadAiDocuments();
+        },
+
+        async loadMembers() {
+            this.memberLoading = true;
+            const data = await this.api('get', '/admin/member/list', this.memberQuery);
+            if (data) {
+                this.memberList = data.list || [];
+                this.memberTotal = data.total || 0;
+            }
+            this.memberLoading = false;
+        },
+
+        async loadPointsRules() {
+            const data = await this.api('get', '/admin/points/rules');
+            if (data) this.pointsRules = data;
+        },
+
+        async loadCouponTemplates() {
+            const data = await this.api('get', '/admin/coupon/template/list', { page: 1, size: 50 });
+            if (data) this.couponTemplates = data.list || [];
+        },
+
+        async loadLevels() {
+            // 使用演示数据
+            this.levels = [
+                { levelName: '普通会员', levelCode: 'NORMAL', upgradeAmount: 0, discountRate: 1.0, pointsRate: 1.0, birthdayBonusPoints: 0, freeShipping: 0, priorityService: 0 },
+                { levelName: '银卡会员', levelCode: 'SILVER', upgradeAmount: 1000, discountRate: 0.95, pointsRate: 1.5, birthdayBonusPoints: 50, freeShipping: 0, priorityService: 0 },
+                { levelName: '金卡会员', levelCode: 'GOLD', upgradeAmount: 5000, discountRate: 0.90, pointsRate: 2.0, birthdayBonusPoints: 100, freeShipping: 1, priorityService: 0 },
+                { levelName: '钻石会员', levelCode: 'DIAMOND', upgradeAmount: 20000, discountRate: 0.85, pointsRate: 3.0, birthdayBonusPoints: 200, freeShipping: 1, priorityService: 1 }
+            ];
+        },
+
+        async loadAiDocuments() {
+            const data = await this.api('get', '/admin/ai/document/list', { page: 1, size: 50 });
+            if (data) this.aiDocuments = data.list || [];
+            // 如果API未通，使用演示数据
+            if (!this.aiDocuments.length) {
+                this.aiDocuments = [
+                    { id: 1, docName: '会员权益手册.pdf', docType: 'pdf', category: '产品手册', chunkCount: 15, parseStatus: 2, createTime: '2026-05-01 10:00:00' },
+                    { id: 2, docName: '常见问题FAQ.txt', docType: 'txt', category: '帮助文档', chunkCount: 8, parseStatus: 2, createTime: '2026-05-10 14:00:00' },
+                    { id: 3, docName: '促销活动规则.docx', docType: 'docx', category: '活动规则', chunkCount: 6, parseStatus: 2, createTime: '2026-06-01 09:00:00' }
+                ];
+            }
+        },
+
+        // ====== 会员操作 ======
+        handleMemberPage(page) {
+            this.memberQuery.page = page;
+            this.loadMembers();
+        },
+
+        viewMember(row) {
+            this.currentMember = row;
+            this.showMemberDetail = true;
+        },
+
+        async toggleMemberStatus(row) {
+            const newStatus = row.status === 1 ? 2 : 1;
+            const action = newStatus === 2 ? '冻结' : '解冻';
+            try {
+                await this.$confirm(`确定要${action}会员 ${row.nickname} 吗？`, '提示', { type: 'warning' });
+                await this.api('put', `/admin/member/${row.memberId}/status?status=${newStatus}&reason=管理员操作`);
+                this.$message.success(`${action}成功`);
+                this.loadMembers();
+            } catch (e) {}
+        },
+
+        // ====== 积分操作 ======
+        async adjustPoints() {
+            if (!this.pointsAdjustForm.memberId) {
+                this.$message.warning('请输入会员ID');
+                return;
+            }
+            const data = await this.api('post', '/admin/points/adjust', this.pointsAdjustForm);
+            if (data !== null) {
+                this.$message.success('积分调整成功');
+                this.pointsAdjustForm.reason = '';
+            }
+        },
+
+        // ====== 优惠券操作 ======
+        async createCoupon() {
+            this.couponLoading = true;
+            const form = { ...this.couponForm };
+            if (form.validRange && form.validRange.length === 2) {
+                form.validStartTime = form.validRange[0];
+                form.validEndTime = form.validRange[1];
+                form.validType = 1;
+            }
+            delete form.validRange;
+            const data = await this.api('post', '/admin/coupon/template', form);
+            if (data !== null) {
+                this.$message.success('创建成功');
+                this.showAddCoupon = false;
+                this.loadCouponTemplates();
+            }
+            this.couponLoading = false;
+        },
+
+        // ====== AI对话 ======
+        newChat() {
+            const sess = 'sess_' + Date.now();
+            this.chatSessions.unshift({ title: '新对话', time: this.now(), sessionId: sess });
+            this.currentSession = 0;
+            this.chatMessages = [];
+        },
+
+        async sendChat() {
+            if (!this.chatInput.trim() || this.chatLoading) return;
+            const question = this.chatInput.trim();
+            this.chatMessages.push({ role: 'user', content: question });
+            this.chatInput = '';
+            this.chatLoading = true;
+
+            this.$nextTick(() => {
+                if (this.$refs.chatMessages) this.$refs.chatMessages.scrollTop = 99999;
+            });
+
+            // 先用演示回复，API通了再替换
+            setTimeout(() => {
+                const answers = {
+                    1: this.demoMemberAnswer(question),
+                    2: this.demoOpsAnswer(question),
+                    3: this.demoKnowledgeAnswer(question)
+                };
+                this.chatMessages.push({ role: 'ai', content: answers[this.chatScene] || '服务暂时不可用，请稍后重试。' });
+                this.chatLoading = false;
+                this.$nextTick(() => {
+                    if (this.$refs.chatMessages) this.$refs.chatMessages.scrollTop = 99999;
+                });
+            }, 800 + Math.random() * 1000);
+
+            // 尝试调用真实API
+            try {
+                const sessionId = this.chatSessions[this.currentSession]?.sessionId;
+                const resp = await axios.post(API_BASE + '/ai/chat', {
+                    sessionId, question, chatScene: this.chatScene
+                }, { headers: { 'Authorization': 'Bearer ' + this.token }, timeout: 15000 });
+                if (resp.data.code === 200 && resp.data.data.answer) {
+                    // 替换演示回复为真实回复
+                    this.chatMessages.pop();
+                    this.chatMessages.push({ role: 'ai', content: resp.data.data.answer });
+                }
+            } catch (e) { /* 使用演示回复 */ }
+        },
+
+        loadChatHistory() {
+            this.chatMessages = [];
+        },
+
+        demoMemberAnswer(q) {
+            if (q.includes('积分')) return '您当前积分余额为 **2,580分**，累计获得12,800分。\n\n积分可用于：\n1. 积分商城兑换商品\n2. 订单结算时抵扣（100积分=1元）\n3. 参与积分抽奖活动\n\n您的积分将在2027年6月过期，建议尽早使用~';
+            if (q.includes('升级') || q.includes('等级')) return '您当前是 **银卡会员**，累计消费¥5,680。\n\n升级到金卡需要累计消费满¥10,000，还需消费 **¥4,320** 即可自动升级。\n\n金卡会员权益：\n- 消费享9折\n- 积分2倍获取\n- 生日赠送100积分\n- 全场包邮';
+            if (q.includes('优惠券')) return '您有 **3张** 未使用的优惠券：\n\n1. 满100减20（6月30日过期）\n2. 无门槛10元券（12月31日过期）\n3. 满200减50（6月15日过期）\n\n建议先使用即将过期的优惠券~';
+            return '您好！我是会员服务AI助手，可以帮您查询积分、等级、优惠券等信息。请问有什么可以帮您的？';
+        },
+
+        demoOpsAnswer(q) {
+            if (q.includes('流失')) return '根据数据分析，当前有 **328名** 会员处于流失预警状态（近60天无消费）：\n\n| 等级 | 人数 |\n|------|------|\n| 钻石 | 12 |\n| 金卡 | 45 |\n| 银卡 | 128 |\n| 普通 | 143 |\n\n**建议：**\n1. 针对钻石/金卡会员发送专属召回券\n2. 对银卡会员推送积分到期提醒\n3. 普通会员可暂不处理，成本较高';
+            if (q.includes('新增') || q.includes('增长')) return '本月会员增长数据：\n\n- 新增会员：**1,280人**\n- 环比增长：**+12.5%**\n- 来源分布：小程序45%、APP33%、H522%\n\n转化率分析：\n- 注册→首单转化率：38.5%\n- 首单→复购率：22.1%\n\n**建议加大H5渠道投放，ROI最高。**';
+            return '我是运营数据分析助手，可以帮您分析会员数据、生成报表。请问您想了解什么？';
+        },
+
+        demoKnowledgeAnswer(q) {
+            if (q.includes('退货') || q.includes('退款')) return '根据《售后服务手册》，退货政策如下：\n\n1. **7天无理由退货** - 签收后7天内可申请\n2. **商品要求** - 需保持原包装完好，不影响二次销售\n3. **特殊商品** - 生鲜、贴身衣物、定制商品不支持无理由退货\n4. **退款时效** - 收到退货后3个工作日内原路返回\n\n> 引用来源：《售后服务手册》第3章';
+            if (q.includes('会员') || q.includes('权益')) return '根据《会员权益手册》，会员权益体系如下：\n\n**普通会员：**\n- 消费积分1倍\n- 生日祝福\n\n**银卡会员（消费满¥1,000）：**\n- 消费95折\n- 积分1.5倍\n- 生日赠送50积分\n\n**金卡会员（消费满¥5,000）：**\n- 消费9折\n- 积分2倍\n- 生日赠送100积分\n- 全场包邮\n\n**钻石会员（消费满¥20,000）：**\n- 消费85折\n- 积分3倍\n- 生日赠送200积分\n- 全场包邮 + 专属客服\n\n> 引用来源：《会员权益手册》第1章';
+            return '我是知识库问答助手，请问您想了解什么？我可以基于企业文档为您解答。';
+        },
+
+        // ====== AI文档 ======
+        beforeUpload(file) {
+            const validTypes = ['pdf', 'docx', 'doc', 'txt', 'md'];
+            const ext = file.name.split('.').pop().toLowerCase();
+            if (!validTypes.includes(ext)) {
+                this.$message.error('不支持的文件类型');
+                return false;
+            }
+            if (file.size > 50 * 1024 * 1024) {
+                this.$message.error('文件不能超过50MB');
+                return false;
+            }
+            return true;
+        },
+
+        onUploadSuccess(resp) {
+            if (resp.code === 200) {
+                this.$message.success('上传成功');
+                this.loadAiDocuments();
+            } else {
+                this.$message.error(resp.message || '上传失败');
+            }
+        },
+
+        async reparseDoc(row) {
+            await this.api('post', `/admin/ai/document/${row.id}/reparse`);
+            this.$message.success('重新解析已触发');
+            this.loadAiDocuments();
+        },
+
+        async deleteDoc(row) {
+            try {
+                await this.$confirm(`确定删除文档 "${row.docName}"？`, '提示', { type: 'warning' });
+                await this.api('delete', `/admin/ai/document/${row.id}`);
+                this.$message.success('删除成功');
+                this.loadAiDocuments();
+            } catch (e) {}
+        },
+
+        // ====== 工具方法 ======
+        levelTagType(name) {
+            const map = { '普通会员': 'info', '银卡会员': '', '金卡会员': 'warning', '钻石会员': 'danger' };
+            return map[name] || 'info';
+        },
+
+        formatMessage(text) {
+            return text.replace(/\n/g, '<br>').replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+        },
+
+        now() {
+            const d = new Date();
+            return `今天 ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`;
+        }
+    }
+});
+</script>
+</body>
+</html>

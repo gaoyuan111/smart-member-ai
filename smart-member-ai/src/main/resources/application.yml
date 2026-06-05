@@ -1,0 +1,66 @@
+server:
+  port: 8083
+
+spring:
+  application:
+    name: smart-member-ai
+  profiles:
+    active: dev
+  cloud:
+    nacos:
+      discovery:
+        server-addr: localhost:8848
+        ip: 127.0.0.1
+        preferred-networks: 127.0.0.1
+  servlet:
+    multipart:
+      max-file-size: 50MB
+      max-request-size: 50MB
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://localhost:3306/smart_member?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
+    username: root
+    password: gy11290029
+  redis:
+    host: localhost
+    port: 6379
+    password: gy11290029
+    database: 2
+  jackson:
+    date-format: yyyy-MM-dd HH:mm:ss
+    time-zone: Asia/Shanghai
+  mvc:
+    pathmatch:
+      matching-strategy: ant_path_matcher
+
+mybatis-plus:
+  mapper-locations: classpath:mapper/**/*.xml
+  type-aliases-package: com.smartmember.ai.domain.entity
+  configuration:
+    map-underscore-to-camel-case: true
+  global-config:
+    db-config:
+      id-type: auto
+      logic-delete-field: deleted
+      logic-delete-value: 1
+      logic-not-delete-value: 0
+
+jwt:
+  secret: smart-member-secret-key-must-be-at-least-256-bits-long-for-hs256
+  access-token-expire: 7200000
+  refresh-token-expire: 604800000
+
+# AI配置
+ai:
+  provider: deepseek
+  deepseek:
+    api-key: ${AI_API_KEY:sk-your-api-key}
+    base-url: https://api.deepseek.com
+    model: deepseek-chat
+  qwen:
+    api-key: ${AI_QWEN_KEY:}
+    base-url: https://dashscope.aliyuncs.com
+    model: qwen-turbo
+
+knife4j:
+  enable: true
